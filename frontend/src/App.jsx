@@ -974,11 +974,22 @@ function App() {
                     </div>
 
                     <div>
-                      <span>Health Status</span>
-                      <strong>
-                        {serverHealth[selectedServer.id]?.status || 'Unknown'}
-                      </strong>
-                    </div>
+  <span>Health Status</span>
+  <strong>
+    {serverHealth[selectedServer.id]?.status || 'Unknown'}
+  </strong>
+</div>
+
+<div>
+  <span>Last Health Check</span>
+  <strong>
+    {serverHealth[selectedServer.id]?.checked_at
+      ? new Date(
+          serverHealth[selectedServer.id].checked_at
+        ).toLocaleString()
+      : 'Not checked yet'}
+  </strong>
+</div>
 
                     <div>
                       <span>Registered At</span>
