@@ -41,6 +41,9 @@ import './App.css'
 function App() {
 
   const [metrics, setMetrics] = useState(null)
+  const [dockerInfo, setDockerInfo] = useState(null)
+const [dockerError, setDockerError] = useState('')
+const [dockerLoading, setDockerLoading] = useState(false)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -105,7 +108,36 @@ function App() {
     }
 
   }
+// Fetch Docker Information
+async function FetchDockerInfo() {
 
+  setDockerLoading(true)
+  setDockerError('')
+
+  try {
+
+    const response = await fetch('/api/docker/')
+
+    if (!response.ok) {
+      throw new Error('Docker API request failed')
+    }
+
+    const data = await response.json()
+
+    setDockerInfo(data)
+
+  } catch (err) {
+
+    console.error('Docker API error:', err)
+    setDockerError('Unable to fetch Docker information')
+
+  } finally {
+
+    setDockerLoading(false)
+
+  }
+
+}
 
   // Fetch Health Status of Registered Servers
   async function FetchAllServerHealth(serverList) {
@@ -204,14 +236,18 @@ function App() {
   }, [])
 
 
-  // Fetch Servers When Servers Page Opens
-  useEffect(() => {
+  /// Fetch Data When Pages Open
+useEffect(() => {
 
-    if (activePage === 'Servers') {
-      FetchServers()
-    }
+  if (activePage === 'Servers') {
+    FetchServers()
+  }
 
-  }, [activePage])
+  if (activePage === 'Monitoring') {
+    FetchDockerInfo()
+  }
+
+}, [activePage])
 
 
   // Handle Form Input
@@ -1006,6 +1042,128 @@ function App() {
 
             </>
 
+) : activePage === 'Monitoring' ? (
+
+  <>
+
+    <div className="page-heading">
+
+      <div>
+        <p className="eyebrow">CONTAINER INFRASTRUCTURE</p>
+
+        <h1>Docker Monitoring</h1>
+
+        <p className="page-subtitle">
+          Monitor Docker Engine and container statistics.
+        </p>
+      </div>
+
+      <button
+        className="refresh-button"
+        onClick={FetchDockerInfo}
+        disabled={dockerLoading}
+      >
+        <RefreshCw size={16} />
+        {dockerLoading ? 'Refreshing...' : 'Refresh'}
+      </button>
+
+    </div>
+
+
+    {dockerError && (
+      <div className="error-message">
+        {dockerError}
+      </div>
+    )}
+
+
+    <div className="server-status-card">
+
+      <div className="server-status-left">
+
+        <div className="server-icon">
+          <Box size={23} />
+        </div>
+
+        <div>
+          <h3>Docker Engine</h3>
+          <p>Local container environment</p>
+        </div>
+
+      </div>
+
+      <div className="server-status-right">
+
+        <span className={`status-badge ${
+          dockerInfo?.status === 'Connected' ? '' : 'offline'
+        }`}>
+
+          {dockerInfo?.status === 'Connected' ? (
+            <CircleCheck size={13} />
+          ) : (
+            <CircleAlert size={13} />
+          )}
+
+          {dockerInfo?.status || 'Unknown'}
+
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <div className="section-heading">
+
+      <div>
+        <h2>Docker Overview</h2>
+        <p>Container engine statistics</p>
+      </div>
+
+    </div>
+
+
+    <div className="stats-grid">
+
+      <StatCard
+        title="Docker Version"
+        value={dockerInfo ? dockerInfo.version : '--'}
+        unit=""
+        icon={Box}
+        description="Installed Docker Engine"
+        color="purple"
+      />
+
+      <StatCard
+        title="Total Containers"
+        value={dockerInfo ? dockerInfo.total_containers : '--'}
+        unit=""
+        icon={Server}
+        description="All containers"
+        color="blue"
+      />
+
+      <StatCard
+        title="Running Containers"
+        value={dockerInfo ? dockerInfo.running_containers : '--'}
+        unit=""
+        icon={Activity}
+        description="Currently running"
+        color="green"
+      />
+
+      <StatCard
+        title="Docker Images"
+        value={dockerInfo ? dockerInfo.images : '--'}
+        unit=""
+        icon={HardDrive}
+        description="Available images"
+        color="orange"
+      />
+
+    </div>
+
+  </>
 
           ) : activePage === 'Overview' ? (
 
