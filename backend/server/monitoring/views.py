@@ -1,3 +1,4 @@
+
 import sys
 from pathlib import Path
 
@@ -7,25 +8,32 @@ from rest_framework.decorators import api_view, renderer_classes
 from rest_framework.response import Response
 from rest_framework.renderers import JSONRenderer
 from rest_framework import status
-import json
-from pathlib import Path
 
+
+# Project Root Configuration
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT))
 
+
+# Backend Agent Imports
 from backend.agent.system_info import get_system_info
 from backend.agent.metrics import GetSystemMetrics
+from backend.agent.health_check import CheckServerHealth
+from backend.agent.docker_manager import GetDockerInfo, GetDockerContainers
 
+
+# Model and Serializer Imports
 from .models import Server
 from .serializers import ServerSerializer
-from backend.agent.health_check import CheckServerHealth
 
 
 # System Information API
 @api_view(['GET'])
 @renderer_classes([JSONRenderer])
 def SystemInfo(request):
+
     system_data = get_system_info()
+
     return Response(system_data)
 
 
@@ -33,7 +41,9 @@ def SystemInfo(request):
 @api_view(['GET'])
 @renderer_classes([JSONRenderer])
 def SystemMetrics(request):
+
     metrics_data = GetSystemMetrics()
+
     return Response(metrics_data)
 
 
@@ -43,15 +53,21 @@ def SystemMetrics(request):
 def ServerList(request):
 
     if request.method == 'GET':
+
         servers = Server.objects.all().order_by('-created_at')
+
         serializer = ServerSerializer(servers, many=True)
+
         return Response(serializer.data)
 
     elif request.method == 'POST':
+
         serializer = ServerSerializer(data=request.data)
 
         if serializer.is_valid():
+
             serializer.save()
+
             return Response(
                 serializer.data,
                 status=status.HTTP_201_CREATED
@@ -71,7 +87,9 @@ def ServerDetail(request, pk):
     server = get_object_or_404(Server, pk=pk)
 
     if request.method == 'GET':
+
         serializer = ServerSerializer(server)
+
         return Response(serializer.data)
 
     elif request.method in ['PUT', 'PATCH']:
@@ -83,7 +101,9 @@ def ServerDetail(request, pk):
         )
 
         if serializer.is_valid():
+
             serializer.save()
+
             return Response(serializer.data)
 
         return Response(
@@ -92,12 +112,15 @@ def ServerDetail(request, pk):
         )
 
     elif request.method == 'DELETE':
+
         server.delete()
 
         return Response(
             {"message": "Server deleted successfully."},
             status=status.HTTP_200_OK
         )
+
+
 # Server Health Check API
 @api_view(['GET'])
 @renderer_classes([JSONRenderer])
@@ -114,32 +137,23 @@ def ServerHealth(request, pk):
     health_data["server_name"] = server.name
 
     return Response(health_data)
+
+
+# Docker Information API
 @api_view(['GET'])
 @renderer_classes([JSONRenderer])
 def DockerInfo(request):
 
-    docker_status_file = Path('/tmp/cloudos-docker-status.json')
+    docker_data = GetDockerInfo()
 
-    try:
-        with open(docker_status_file, 'r') as file:
-            docker_data = json.load(file)
+    return Response(docker_data)
 
-        return Response(docker_data)
 
-    except FileNotFoundError:
-        return Response(
-            {
-                "status": "Unknown",
-                "message": "Docker status snapshot not found."
-            },
-            status=status.HTTP_503_SERVICE_UNAVAILABLE
-        )
+# Docker Containers API
+@api_view(['GET'])
+@renderer_classes([JSONRenderer])
+def DockerContainers(request):
 
-    except json.JSONDecodeError:
-        return Response(
-            {
-                "status": "Error",
-                "message": "Invalid Docker status data."
-            },
-            status=status.HTTP_503_SERVICE_UNAVAILABLE
-        )
+    docker_data = GetDockerContainers()
+
+    return Response(docker_data)

@@ -13,4 +13,5 @@ urlpatterns = [
     path('servers/<int:pk>/health/', views.ServerHealth, name='server_health'),
     # docker
     path('docker/', views.DockerInfo, name='docker_info'),
+    path('docker/containers/', views.DockerContainers, name='docker_containers'),
 ]

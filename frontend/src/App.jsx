@@ -41,9 +41,15 @@ import './App.css'
 function App() {
 
   const [metrics, setMetrics] = useState(null)
+
   const [dockerInfo, setDockerInfo] = useState(null)
-const [dockerError, setDockerError] = useState('')
-const [dockerLoading, setDockerLoading] = useState(false)
+  const [dockerError, setDockerError] = useState('')
+  const [dockerLoading, setDockerLoading] = useState(false)
+
+  const [dockerContainers, setDockerContainers] = useState([])
+  const [containersLoading, setContainersLoading] = useState(false)
+  const [containersError, setContainersError] = useState('')
+
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -108,36 +114,71 @@ const [dockerLoading, setDockerLoading] = useState(false)
     }
 
   }
-// Fetch Docker Information
-async function FetchDockerInfo() {
 
-  setDockerLoading(true)
-  setDockerError('')
 
-  try {
+  // Fetch Docker Information
+  async function FetchDockerInfo() {
 
-    const response = await fetch('/api/docker/')
+    setDockerLoading(true)
+    setDockerError('')
 
-    if (!response.ok) {
-      throw new Error('Docker API request failed')
+    try {
+
+      const response = await fetch('/api/docker/')
+
+      if (!response.ok) {
+        throw new Error('Docker API request failed')
+      }
+
+      const data = await response.json()
+
+      setDockerInfo(data)
+
+    } catch (err) {
+
+      console.error('Docker API error:', err)
+      setDockerError('Unable to fetch Docker information')
+
+    } finally {
+
+      setDockerLoading(false)
+
     }
-
-    const data = await response.json()
-
-    setDockerInfo(data)
-
-  } catch (err) {
-
-    console.error('Docker API error:', err)
-    setDockerError('Unable to fetch Docker information')
-
-  } finally {
-
-    setDockerLoading(false)
 
   }
 
-}
+
+  // Fetch Docker Containers
+  async function FetchDockerContainers() {
+
+    setContainersLoading(true)
+    setContainersError('')
+
+    try {
+
+      const response = await fetch('/api/docker/containers/')
+
+      if (!response.ok) {
+        throw new Error('Docker Containers API request failed')
+      }
+
+      const data = await response.json()
+
+      setDockerContainers(data.containers || [])
+
+    } catch (err) {
+
+      console.error('Docker Containers API error:', err)
+      setContainersError('Unable to fetch Docker containers')
+
+    } finally {
+
+      setContainersLoading(false)
+
+    }
+
+  }
+
 
   // Fetch Health Status of Registered Servers
   async function FetchAllServerHealth(serverList) {
@@ -236,18 +277,19 @@ async function FetchDockerInfo() {
   }, [])
 
 
-  /// Fetch Data When Pages Open
-useEffect(() => {
+  // Fetch Data When Pages Open
+  useEffect(() => {
 
-  if (activePage === 'Servers') {
-    FetchServers()
-  }
+    if (activePage === 'Servers') {
+      FetchServers()
+    }
 
-  if (activePage === 'Monitoring') {
-    FetchDockerInfo()
-  }
+    if (activePage === 'Monitoring') {
+      FetchDockerInfo()
+      FetchDockerContainers()
+    }
 
-}, [activePage])
+  }, [activePage])
 
 
   // Handle Form Input
@@ -514,7 +556,6 @@ useEffect(() => {
 
         </div>
 
-
         <div className="sidebar-label">WORKSPACE</div>
 
         <nav className="navigation">
@@ -538,11 +579,8 @@ useEffect(() => {
                 }`}
                 onClick={() => setActivePage(item.name)}
               >
-
                 <Icon size={19} />
-
                 <span>{item.name}</span>
-
               </button>
 
             )
@@ -550,7 +588,6 @@ useEffect(() => {
           })}
 
         </nav>
-
 
         <div className="sidebar-bottom">
 
@@ -763,11 +800,9 @@ useEffect(() => {
                           value={formData.environment}
                           onChange={HandleInput}
                         >
-
                           <option value="Development">Development</option>
                           <option value="Staging">Staging</option>
                           <option value="Production">Production</option>
-
                         </select>
 
                       </div>
@@ -849,7 +884,6 @@ useEffect(() => {
                     <table className="servers-table">
 
                       <thead>
-
                         <tr>
                           <th>SERVER</th>
                           <th>HOST</th>
@@ -858,9 +892,7 @@ useEffect(() => {
                           <th>STATUS</th>
                           <th>ACTIONS</th>
                         </tr>
-
                       </thead>
-
 
                       <tbody>
 
@@ -909,7 +941,6 @@ useEffect(() => {
                                 </span>
 
                               </td>
-
 
                               <td>
 
@@ -1010,27 +1041,29 @@ useEffect(() => {
                     </div>
 
                     <div>
-  <span>Health Status</span>
-  <strong>
-    {serverHealth[selectedServer.id]?.status || 'Unknown'}
-  </strong>
-</div>
+                      <span>Health Status</span>
+                      <strong>
+                        {serverHealth[selectedServer.id]?.status || 'Unknown'}
+                      </strong>
+                    </div>
 
-<div>
-  <span>Last Health Check</span>
-  <strong>
-    {serverHealth[selectedServer.id]?.checked_at
-      ? new Date(
-          serverHealth[selectedServer.id].checked_at
-        ).toLocaleString()
-      : 'Not checked yet'}
-  </strong>
-</div>
+                    <div>
+                      <span>Last Health Check</span>
+                      <strong>
+                        {serverHealth[selectedServer.id]?.checked_at
+                          ? new Date(
+                              serverHealth[selectedServer.id].checked_at
+                            ).toLocaleString()
+                          : 'Not checked yet'}
+                      </strong>
+                    </div>
 
                     <div>
                       <span>Registered At</span>
                       <strong>
-                        {new Date(selectedServer.created_at).toLocaleString()}
+                        {new Date(
+                          selectedServer.created_at
+                        ).toLocaleString()}
                       </strong>
                     </div>
 
@@ -1042,132 +1075,242 @@ useEffect(() => {
 
             </>
 
-) : activePage === 'Monitoring' ? (
 
-  <>
+          ) : activePage === 'Monitoring' ? (
 
-    <div className="page-heading">
+            <>
 
-      <div>
-        <p className="eyebrow">CONTAINER INFRASTRUCTURE</p>
+              {/* Docker Monitoring Heading */}
 
-        <h1>Docker Monitoring</h1>
+              <div className="page-heading">
 
-        <p className="page-subtitle">
-          Monitor Docker Engine and container statistics.
-        </p>
-      </div>
+                <div>
+                  <p className="eyebrow">CONTAINER INFRASTRUCTURE</p>
 
-      <button
-        className="refresh-button"
-        onClick={FetchDockerInfo}
-        disabled={dockerLoading}
-      >
-        <RefreshCw size={16} />
-        {dockerLoading ? 'Refreshing...' : 'Refresh'}
-      </button>
+                  <h1>Docker Monitoring</h1>
 
-    </div>
+                  <p className="page-subtitle">
+                    Monitor Docker Engine and container statistics.
+                  </p>
+                </div>
 
+                <button
+                  className="refresh-button"
+                  onClick={() => {
+                    FetchDockerInfo()
+                    FetchDockerContainers()
+                  }}
+                  disabled={dockerLoading || containersLoading}
+                >
+                  <RefreshCw size={16} />
+                  {dockerLoading || containersLoading
+                    ? 'Refreshing...'
+                    : 'Refresh'}
+                </button>
 
-    {dockerError && (
-      <div className="error-message">
-        {dockerError}
-      </div>
-    )}
-
-
-    <div className="server-status-card">
-
-      <div className="server-status-left">
-
-        <div className="server-icon">
-          <Box size={23} />
-        </div>
-
-        <div>
-          <h3>Docker Engine</h3>
-          <p>Local container environment</p>
-        </div>
-
-      </div>
-
-      <div className="server-status-right">
-
-        <span className={`status-badge ${
-          dockerInfo?.status === 'Connected' ? '' : 'offline'
-        }`}>
-
-          {dockerInfo?.status === 'Connected' ? (
-            <CircleCheck size={13} />
-          ) : (
-            <CircleAlert size={13} />
-          )}
-
-          {dockerInfo?.status || 'Unknown'}
-
-        </span>
-
-      </div>
-
-    </div>
+              </div>
 
 
-    <div className="section-heading">
-
-      <div>
-        <h2>Docker Overview</h2>
-        <p>Container engine statistics</p>
-      </div>
-
-    </div>
+              {dockerError && (
+                <div className="error-message">
+                  {dockerError}
+                </div>
+              )}
 
 
-    <div className="stats-grid">
+              {/* Docker Engine Status */}
 
-      <StatCard
-        title="Docker Version"
-        value={dockerInfo ? dockerInfo.version : '--'}
-        unit=""
-        icon={Box}
-        description="Installed Docker Engine"
-        color="purple"
-      />
+              <div className="server-status-card">
 
-      <StatCard
-        title="Total Containers"
-        value={dockerInfo ? dockerInfo.total_containers : '--'}
-        unit=""
-        icon={Server}
-        description="All containers"
-        color="blue"
-      />
+                <div className="server-status-left">
 
-      <StatCard
-        title="Running Containers"
-        value={dockerInfo ? dockerInfo.running_containers : '--'}
-        unit=""
-        icon={Activity}
-        description="Currently running"
-        color="green"
-      />
+                  <div className="server-icon">
+                    <Box size={23} />
+                  </div>
 
-      <StatCard
-        title="Docker Images"
-        value={dockerInfo ? dockerInfo.images : '--'}
-        unit=""
-        icon={HardDrive}
-        description="Available images"
-        color="orange"
-      />
+                  <div>
+                    <h3>Docker Engine</h3>
+                    <p>Local container environment</p>
+                  </div>
 
-    </div>
+                </div>
 
-  </>
+                <div className="server-status-right">
+
+                  <span
+                    className={`status-badge ${
+                      dockerInfo?.status === 'Connected' ? '' : 'offline'
+                    }`}
+                  >
+
+                    {dockerInfo?.status === 'Connected' ? (
+                      <CircleCheck size={13} />
+                    ) : (
+                      <CircleAlert size={13} />
+                    )}
+
+                    {dockerInfo?.status || 'Unknown'}
+
+                  </span>
+
+                </div>
+
+              </div>
+
+
+              {/* Docker Overview */}
+
+              <div className="section-heading">
+
+                <div>
+                  <h2>Docker Overview</h2>
+                  <p>Container engine statistics</p>
+                </div>
+
+              </div>
+
+
+              <div className="stats-grid">
+
+                <StatCard
+                  title="Docker Version"
+                  value={dockerInfo ? dockerInfo.version : '--'}
+                  unit=""
+                  icon={Box}
+                  description="Installed Docker Engine"
+                  color="purple"
+                />
+
+                <StatCard
+                  title="Total Containers"
+                  value={dockerInfo ? dockerInfo.total_containers : '--'}
+                  unit=""
+                  icon={Server}
+                  description="All containers"
+                  color="blue"
+                />
+
+                <StatCard
+                  title="Running Containers"
+                  value={dockerInfo ? dockerInfo.running_containers : '--'}
+                  unit=""
+                  icon={Activity}
+                  description="Currently running"
+                  color="green"
+                />
+
+                <StatCard
+                  title="Docker Images"
+                  value={dockerInfo ? dockerInfo.images : '--'}
+                  unit=""
+                  icon={HardDrive}
+                  description="Available images"
+                  color="orange"
+                />
+
+              </div>
+
+
+              {/* Docker Containers */}
+
+              <div className="section-heading">
+
+                <div>
+                  <h2>Docker Containers</h2>
+                  <p>Monitor all available Docker containers.</p>
+                </div>
+
+                <button
+                  className="refresh-button"
+                  onClick={FetchDockerContainers}
+                  disabled={containersLoading}
+                >
+                  <RefreshCw size={16} />
+                  {containersLoading ? 'Refreshing...' : 'Refresh'}
+                </button>
+
+              </div>
+
+
+              {containersError && (
+                <div className="error-message">
+                  {containersError}
+                </div>
+              )}
+
+
+              <div className="containers-table-wrapper">
+
+                {containersLoading ? (
+
+                  <p>Loading containers...</p>
+
+                ) : dockerContainers.length === 0 ? (
+
+                  <p>No Docker containers found.</p>
+
+                ) : (
+
+                  <table className="containers-table">
+
+                    <thead>
+                      <tr>
+                        <th>Container ID</th>
+                        <th>Name</th>
+                        <th>Image</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+
+                      {dockerContainers.map((container) => (
+
+                        <tr key={container.id}>
+
+                          <td>{container.id}</td>
+
+                          <td>{container.name}</td>
+
+                          <td>{container.image}</td>
+
+                          <td>
+                            <span
+                              className={`container-status ${container.status}`}
+                            >
+                              {container.status}
+                            </span>
+                          </td>
+
+                          <td>
+                            {container.created
+                              ? new Date(
+                                  container.created
+                                ).toLocaleString()
+                              : 'Unknown'}
+                          </td>
+
+                        </tr>
+
+                      ))}
+
+                    </tbody>
+
+                  </table>
+
+                )}
+
+              </div>
+
+            </>
+
 
           ) : activePage === 'Overview' ? (
 
             <>
+
+              {/* Overview Heading */}
 
               <div className="page-heading">
 
@@ -1211,7 +1354,9 @@ useEffect(() => {
 
                 <div className="server-status-right">
 
-                  <span className={`status-badge ${error ? 'offline' : ''}`}>
+                  <span
+                    className={`status-badge ${error ? 'offline' : ''}`}
+                  >
 
                     {error ? (
                       <CircleAlert size={13} />
@@ -1310,6 +1455,8 @@ useEffect(() => {
 
               <div className="charts-grid">
 
+                {/* CPU Chart */}
+
                 <div className="chart-card">
 
                   <div className="chart-header">
@@ -1339,12 +1486,24 @@ useEffect(() => {
                             x2="0"
                             y2="1"
                           >
-                            <stop offset="0%" stopColor="#9875ff" stopOpacity={0.35} />
-                            <stop offset="100%" stopColor="#9875ff" stopOpacity={0} />
+                            <stop
+                              offset="0%"
+                              stopColor="#9875ff"
+                              stopOpacity={0.35}
+                            />
+
+                            <stop
+                              offset="100%"
+                              stopColor="#9875ff"
+                              stopOpacity={0}
+                            />
                           </linearGradient>
                         </defs>
 
-                        <CartesianGrid stroke="#252a3a" strokeDasharray="4 4" />
+                        <CartesianGrid
+                          stroke="#252a3a"
+                          strokeDasharray="4 4"
+                        />
 
                         <XAxis
                           dataKey="time"
@@ -1379,6 +1538,8 @@ useEffect(() => {
                 </div>
 
 
+                {/* Memory Chart */}
+
                 <div className="chart-card">
 
                   <div className="chart-header">
@@ -1408,12 +1569,24 @@ useEffect(() => {
                             x2="0"
                             y2="1"
                           >
-                            <stop offset="0%" stopColor="#4b9eff" stopOpacity={0.35} />
-                            <stop offset="100%" stopColor="#4b9eff" stopOpacity={0} />
+                            <stop
+                              offset="0%"
+                              stopColor="#4b9eff"
+                              stopOpacity={0.35}
+                            />
+
+                            <stop
+                              offset="100%"
+                              stopColor="#4b9eff"
+                              stopOpacity={0}
+                            />
                           </linearGradient>
                         </defs>
 
-                        <CartesianGrid stroke="#252a3a" strokeDasharray="4 4" />
+                        <CartesianGrid
+                          stroke="#252a3a"
+                          strokeDasharray="4 4"
+                        />
 
                         <XAxis
                           dataKey="time"
@@ -1454,6 +1627,8 @@ useEffect(() => {
 
               <div className="bottom-grid">
 
+                {/* Storage Information */}
+
                 <div className="info-card">
 
                   <div className="info-heading">
@@ -1480,7 +1655,9 @@ useEffect(() => {
                       <div
                         className="progress-fill"
                         style={{
-                          width: `${metrics ? metrics.disk.usage_percent : 0}%`,
+                          width: `${
+                            metrics ? metrics.disk.usage_percent : 0
+                          }%`,
                         }}
                       ></div>
 
@@ -1496,6 +1673,8 @@ useEffect(() => {
 
                 </div>
 
+
+                {/* Network Statistics */}
 
                 <div className="info-card">
 
@@ -1543,6 +1722,8 @@ useEffect(() => {
 
           ) : (
 
+            /* Future Modules */
+
             <div className="placeholder-page">
 
               <h2>{activePage}</h2>
@@ -1555,6 +1736,8 @@ useEffect(() => {
 
           )}
 
+
+          {/* Footer */}
 
           <footer className="footer">
             <span>CloudOS © 2026</span>
