@@ -22,7 +22,9 @@ from backend.agent.health_check import CheckServerHealth
 from backend.agent.docker_manager import (
     GetDockerInfo,
     GetDockerContainers,
-    GetDockerContainerAction
+    GetDockerContainerAction,
+    GetDockerContainerDetails,
+    GetDockerContainerLogs
 )
 
 
@@ -180,6 +182,30 @@ def DockerContainerAction(request, container_id, action):
 def DockerContainerRemove(request, container_id):
 
     result = GetDockerContainerAction(container_id, "remove")
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)
+# Docker Container Details API
+@api_view(['GET'])
+@renderer_classes([JSONRenderer])
+def DockerContainerDetails(request, container_id):
+
+    result = GetDockerContainerDetails(container_id)
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+
+# Docker Container Logs API
+@api_view(['GET'])
+@renderer_classes([JSONRenderer])
+def DockerContainerLogs(request, container_id):
+
+    result = GetDockerContainerLogs(container_id)
 
     if result["status"] == "Success":
         return Response(result, status=status.HTTP_200_OK)

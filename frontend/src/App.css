@@ -1390,3 +1390,120 @@ button {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
 }
+/* ============================= */
+/* DOCKER CONTAINER DETAILS & LOGS */
+/* ============================= */
+
+/* Details Button */
+.container-action-button.details {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.12);
+  border-color: rgba(167, 139, 250, 0.25);
+}
+
+/* Logs Button */
+.container-action-button.logs {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+/* Modal Background */
+.container-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+/* Modal Card */
+.container-viewer-card {
+  width: 100%;
+  max-width: 850px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #151c2b;
+  border: 1px solid #343e57;
+  border-radius: 14px;
+  padding: 25px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: containerModalOpen 0.2s ease;
+}
+
+@keyframes containerModalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Details Grid */
+.container-viewer-card .details-grid {
+  margin-top: 20px;
+}
+
+/* Logs Heading */
+.container-viewer-card h3 {
+  font-size: 15px;
+  margin: 22px 0 12px;
+  color: #a78bfa;
+}
+
+/* Logs Output */
+.container-logs-output {
+  background: #0c111d;
+  color: #a7f3d0;
+  border: 1px solid #293248;
+  border-radius: 9px;
+  padding: 17px;
+  max-height: 450px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Modal Scrollbar */
+.container-viewer-card::-webkit-scrollbar,
+.container-logs-output::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.container-viewer-card::-webkit-scrollbar-thumb,
+.container-logs-output::-webkit-scrollbar-thumb {
+  background: #414b63;
+  border-radius: 10px;
+}
+
+/* Responsive Modal */
+@media (max-width: 600px) {
+  .container-viewer-overlay {
+    padding: 10px;
+  }
+
+  .container-viewer-card {
+    padding: 17px;
+    max-height: 90vh;
+  }
+
+  .container-viewer-card .details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .container-logs-output {
+    font-size: 10px;
+    padding: 12px;
+  }
+}

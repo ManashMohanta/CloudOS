@@ -1,6 +1,9 @@
 import docker
 from docker.errors import DockerException, NotFound, APIError
 
+
+# 1. Get Docker Engine Information
+
 def GetDockerInfo():
 
     try:
@@ -24,7 +27,12 @@ def GetDockerInfo():
             "status": "Disconnected",
             "error": str(error)
         }
+
+
+# 2. Get All Docker Containers
+
 def GetDockerContainers():
+
     try:
         client = docker.from_env(timeout=5)
 
@@ -53,14 +61,16 @@ def GetDockerContainers():
         }
 
     except DockerException as error:
+
         return {
             "status": "Disconnected",
             "error": str(error),
             "total_containers": 0,
             "containers": []
         }
-        from docker.errors import NotFound, APIError
 
+
+# 3. Docker Container Actions
 
 def GetDockerContainerAction(container_id, action):
 
@@ -102,12 +112,91 @@ def GetDockerContainerAction(container_id, action):
         }
 
     except NotFound:
+
         return {
             "status": "Error",
             "message": "Container not found."
         }
 
     except (DockerException, APIError) as error:
+
+        return {
+            "status": "Error",
+            "message": str(error)
+        }
+
+
+# 4. Get Individual Container Details
+
+def GetDockerContainerDetails(container_id):
+
+    try:
+        client = docker.from_env(timeout=5)
+
+        container = client.containers.get(container_id)
+        container.reload()
+
+        attrs = container.attrs
+
+        return {
+            "status": "Success",
+            "id": container.short_id,
+            "name": container.name,
+            "image": container.image.tags[0]
+                if container.image.tags else "Unknown",
+            "container_status": container.status,
+            "created": attrs.get("Created", ""),
+            "ports": attrs.get("NetworkSettings", {}).get("Ports", {}),
+            "restart_policy": attrs.get("HostConfig", {}).get(
+                "RestartPolicy", {}
+            ),
+            "command": attrs.get("Config", {}).get("Cmd", [])
+        }
+
+    except NotFound:
+
+        return {
+            "status": "Error",
+            "message": "Container not found."
+        }
+
+    except (DockerException, APIError) as error:
+
+        return {
+            "status": "Error",
+            "message": str(error)
+        }
+
+
+# 5. Get Container Logs
+
+def GetDockerContainerLogs(container_id):
+
+    try:
+        client = docker.from_env(timeout=5)
+
+        container = client.containers.get(container_id)
+
+        logs = container.logs(
+            tail=200,
+            timestamps=True
+        ).decode("utf-8", errors="replace")
+
+        return {
+            "status": "Success",
+            "container_id": container.short_id,
+            "logs": logs
+        }
+
+    except NotFound:
+
+        return {
+            "status": "Error",
+            "message": "Container not found."
+        }
+
+    except (DockerException, APIError) as error:
+
         return {
             "status": "Error",
             "message": str(error)

@@ -51,6 +51,16 @@ function App() {
   const [containersError, setContainersError] = useState('')
   const [containerActionLoading, setContainerActionLoading] = useState({})
   const [containerActionMessage, setContainerActionMessage] = useState('')
+  // Docker Container Details & Logs States
+const [selectedContainer, setSelectedContainer] = useState(null)
+
+const [containerDetails, setContainerDetails] = useState(null)
+const [containerDetailsLoading, setContainerDetailsLoading] = useState(false)
+const [containerDetailsError, setContainerDetailsError] = useState('')
+
+const [containerLogs, setContainerLogs] = useState('')
+const [containerLogsLoading, setContainerLogsLoading] = useState(false)
+const [containerLogsError, setContainerLogsError] = useState('')
 
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
@@ -180,6 +190,89 @@ function App() {
     }
 
   }
+  // Fetch Docker Container Details
+async function FetchContainerDetails(containerId) {
+
+  setSelectedContainer(containerId)
+  setContainerDetails(null)
+  setContainerDetailsError('')
+  setContainerDetailsLoading(true)
+
+  try {
+
+    const response = await fetch(
+      `/api/docker/containers/${containerId}/details/`
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Unable to fetch container details')
+    }
+
+    setContainerDetails(data)
+
+  } catch (err) {
+
+    console.error('Container Details API error:', err)
+    setContainerDetailsError(err.message)
+
+  } finally {
+
+    setContainerDetailsLoading(false)
+
+  }
+
+}
+
+
+// Fetch Docker Container Logs
+async function FetchContainerLogs(containerId) {
+
+  setSelectedContainer(containerId)
+  setContainerLogs('')
+  setContainerLogsError('')
+  setContainerLogsLoading(true)
+
+  try {
+
+    const response = await fetch(
+      `/api/docker/containers/${containerId}/logs/`
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Unable to fetch container logs')
+    }
+
+    setContainerLogs(data.logs || 'No logs available')
+
+  } catch (err) {
+
+    console.error('Container Logs API error:', err)
+    setContainerLogsError(err.message)
+
+  } finally {
+
+    setContainerLogsLoading(false)
+
+  }
+
+}
+
+
+// Close Container Details & Logs
+function CloseContainerViewer() {
+
+  setSelectedContainer(null)
+  setContainerDetails(null)
+  setContainerLogs('')
+
+  setContainerDetailsError('')
+  setContainerLogsError('')
+
+}
   // Handle Docker Container Actions
 async function HandleContainerAction(containerId, action) {
 
@@ -1356,8 +1449,22 @@ async function HandleContainerAction(containerId, action) {
                           </td>
                           <td>
   <div className="container-actions">
+    <button
+  className="container-action-button details"
+  onClick={() => FetchContainerDetails(container.id)}
+>
+  Details
+</button>
+
+<button
+  className="container-action-button logs"
+  onClick={() => FetchContainerLogs(container.id)}
+>
+  Logs
+</button>
 
     {String(container.status).toLowerCase() === 'running' ? (
+      
       <button
         className="container-action-button stop"
         onClick={() => HandleContainerAction(container.id, 'stop')}
@@ -1412,6 +1519,116 @@ async function HandleContainerAction(containerId, action) {
                 )}
 
               </div>
+         {/* Container Details & Logs Viewer */}
+{selectedContainer && (
+  <div className="container-viewer-overlay">
+
+    <div className="container-viewer-card">
+
+      <div className="form-heading">
+        <div>
+          <h2>Container Information</h2>
+          <p>Container ID: {selectedContainer}</p>
+        </div>
+
+        <button
+          className="close-form-button"
+          onClick={CloseContainerViewer}
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Container Details */}
+      {containerDetailsLoading && (
+        <p>Loading container details...</p>
+      )}
+
+      {containerDetailsError && (
+        <div className="error-message">
+          {containerDetailsError}
+        </div>
+      )}
+
+      {containerDetails && (
+        <div className="details-grid">
+
+          <div>
+            <span>Container ID</span>
+            <strong>{containerDetails.id}</strong>
+          </div>
+
+          <div>
+            <span>Name</span>
+            <strong>{containerDetails.name}</strong>
+          </div>
+
+          <div>
+            <span>Image</span>
+            <strong>{containerDetails.image}</strong>
+          </div>
+
+          <div>
+            <span>Status</span>
+            <strong>{containerDetails.container_status}</strong>
+          </div>
+
+          <div>
+            <span>Created</span>
+            <strong>
+              {containerDetails.created
+                ? new Date(containerDetails.created).toLocaleString()
+                : '--'}
+            </strong>
+          </div>
+
+          <div>
+            <span>Ports</span>
+            <strong>
+              {JSON.stringify(containerDetails.ports)}
+            </strong>
+          </div>
+
+          <div>
+            <span>Restart Policy</span>
+            <strong>
+              {containerDetails.restart_policy?.Name || '--'}
+            </strong>
+          </div>
+
+          <div>
+            <span>Command</span>
+            <strong>
+              {containerDetails.command?.join(' ') || '--'}
+            </strong>
+          </div>
+
+        </div>
+      )}
+
+      {/* Container Logs */}
+      {containerLogsLoading && (
+        <p>Loading container logs...</p>
+      )}
+
+      {containerLogsError && (
+        <div className="error-message">
+          {containerLogsError}
+        </div>
+      )}
+
+      {containerLogs !== '' && (
+        <>
+          <h3>Container Logs</h3>
+          <pre className="container-logs-output">
+            {containerLogs}
+          </pre>
+        </>
+      )}
+
+    </div>
+  </div>
+)}
 
             </>
 
