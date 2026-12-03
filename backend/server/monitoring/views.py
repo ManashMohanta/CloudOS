@@ -19,7 +19,11 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from backend.agent.system_info import get_system_info
 from backend.agent.metrics import GetSystemMetrics
 from backend.agent.health_check import CheckServerHealth
-from backend.agent.docker_manager import GetDockerInfo, GetDockerContainers
+from backend.agent.docker_manager import (
+    GetDockerInfo,
+    GetDockerContainers,
+    GetDockerContainerAction
+)
 
 
 # Model and Serializer Imports
@@ -157,3 +161,27 @@ def DockerContainers(request):
     docker_data = GetDockerContainers()
 
     return Response(docker_data)
+# Docker Container Action API
+@api_view(['POST'])
+@renderer_classes([JSONRenderer])
+def DockerContainerAction(request, container_id, action):
+
+    result = GetDockerContainerAction(container_id, action)
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+
+# Docker Container Remove API
+@api_view(['DELETE'])
+@renderer_classes([JSONRenderer])
+def DockerContainerRemove(request, container_id):
+
+    result = GetDockerContainerAction(container_id, "remove")
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)

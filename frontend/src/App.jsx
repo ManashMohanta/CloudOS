@@ -49,6 +49,8 @@ function App() {
   const [dockerContainers, setDockerContainers] = useState([])
   const [containersLoading, setContainersLoading] = useState(false)
   const [containersError, setContainersError] = useState('')
+  const [containerActionLoading, setContainerActionLoading] = useState({})
+  const [containerActionMessage, setContainerActionMessage] = useState('')
 
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
@@ -178,6 +180,62 @@ function App() {
     }
 
   }
+  // Handle Docker Container Actions
+async function HandleContainerAction(containerId, action) {
+
+  setContainerActionMessage('')
+
+  const confirmed = action === 'remove'
+    ? window.confirm(
+        'Are you sure you want to remove this stopped container?'
+      )
+    : true
+
+  if (!confirmed) return
+
+  setContainerActionLoading(previous => ({
+    ...previous,
+    [containerId]: action,
+  }))
+
+  try {
+
+    const url = action === 'remove'
+      ? `/api/docker/containers/${containerId}/`
+      : `/api/docker/containers/${containerId}/${action}/`
+
+    const response = await fetch(url, {
+      method: action === 'remove' ? 'DELETE' : 'POST',
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Container action failed')
+    }
+
+    setContainerActionMessage(data.message)
+
+    await FetchDockerContainers()
+    await FetchDockerInfo()
+
+  } catch (err) {
+
+    console.error('Docker container action error:', err)
+
+    setContainerActionMessage(err.message)
+
+  } finally {
+
+    setContainerActionLoading(previous => {
+      const updated = { ...previous }
+      delete updated[containerId]
+      return updated
+    })
+
+  }
+
+}
 
 
   // Fetch Health Status of Registered Servers
@@ -1237,6 +1295,11 @@ function App() {
                   {containersError}
                 </div>
               )}
+              {containerActionMessage && (
+  <div className="container-action-message">
+    {containerActionMessage}
+  </div>
+)}
 
 
               <div className="containers-table-wrapper">
@@ -1260,6 +1323,7 @@ function App() {
                         <th>Image</th>
                         <th>Status</th>
                         <th>Created</th>
+                        <th>Actions</th>
                       </tr>
                     </thead>
 
@@ -1290,6 +1354,52 @@ function App() {
                                 ).toLocaleString()
                               : 'Unknown'}
                           </td>
+                          <td>
+  <div className="container-actions">
+
+    {String(container.status).toLowerCase() === 'running' ? (
+      <button
+        className="container-action-button stop"
+        onClick={() => HandleContainerAction(container.id, 'stop')}
+        disabled={Boolean(containerActionLoading[container.id])}
+      >
+        Stop
+      </button>
+    ) : (
+      <button
+        className="container-action-button start"
+        onClick={() => HandleContainerAction(container.id, 'start')}
+        disabled={Boolean(containerActionLoading[container.id])}
+      >
+        Start
+      </button>
+    )}
+
+    <button
+      className="container-action-button restart"
+      onClick={() => HandleContainerAction(container.id, 'restart')}
+      disabled={Boolean(containerActionLoading[container.id])}
+    >
+      Restart
+    </button>
+
+    <button
+      className="container-action-button remove"
+      onClick={() => HandleContainerAction(container.id, 'remove')}
+      disabled={
+        Boolean(containerActionLoading[container.id]) ||
+        String(container.status).toLowerCase() === 'running'
+      }
+    >
+      Remove
+    </button>
+
+  </div>
+
+  {containerActionLoading[container.id] && (
+    <small>{containerActionLoading[container.id]}...</small>
+  )}
+</td>
 
                         </tr>
 

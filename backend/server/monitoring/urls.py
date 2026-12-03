@@ -11,7 +11,19 @@ urlpatterns = [
     path('servers/', views.ServerList, name='server_list'),
     path('servers/<int:pk>/', views.ServerDetail, name='server_detail'),
     path('servers/<int:pk>/health/', views.ServerHealth, name='server_health'),
-    # docker
+    # Docker Management APIs
     path('docker/', views.DockerInfo, name='docker_info'),
     path('docker/containers/', views.DockerContainers, name='docker_containers'),
+
+    path(
+        'docker/containers/<str:container_id>/<str:action>/',
+        views.DockerContainerAction,
+        name='docker_container_action'
+    ),
+
+    path(
+        'docker/containers/<str:container_id>/',
+        views.DockerContainerRemove,
+        name='docker_container_remove'
+    ),
 ]
