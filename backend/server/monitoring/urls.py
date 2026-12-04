@@ -15,6 +15,19 @@ urlpatterns = [
     # Docker Management APIs
     path('docker/', views.DockerInfo, name='docker_info'),
     path('docker/containers/', views.DockerContainers, name='docker_containers'),
+    
+        # Docker Image Management APIs
+    path(
+        'docker/images/',
+        views.DockerImages,
+        name='docker_images'
+    ),
+
+    path(
+        'docker/images/<str:image_id>/',
+        views.DockerImageDetails,
+        name='docker_image_details'
+    ),
 
     # Docker Container Details API
     path(

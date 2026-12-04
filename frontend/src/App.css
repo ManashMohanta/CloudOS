@@ -1507,3 +1507,44 @@ button {
     padding: 12px;
   }
 }
+/* ============================= */
+/* DOCKER IMAGE DETAILS */
+/* ============================= */
+
+.image-config-heading {
+  font-size: 15px;
+  margin: 25px 0 12px;
+  color: #918aff;
+}
+
+.container-viewer-card .details-grid strong {
+  line-height: 1.6;
+}
+
+.container-viewer-card .details-grid div {
+  transition: 0.2s ease;
+}
+
+.container-viewer-card .details-grid div:hover {
+  border-color: #625bff;
+  background: #151e30;
+}
+
+.container-viewer-card .image-config-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #293248;
+}
+
+.container-viewer-card .container-logs-output {
+  margin-top: 12px;
+  min-height: 55px;
+  max-height: 220px;
+}
+
+/* Image Details Responsive Design */
+
+@media (max-width: 600px) {
+  .image-config-heading {
+    font-size: 14px;
+  }
+}

@@ -201,3 +201,76 @@ def GetDockerContainerLogs(container_id):
             "status": "Error",
             "message": str(error)
         }
+        # 6. Get All Docker Images
+
+def GetDockerImages():
+
+    try:
+        client = docker.from_env(timeout=5)
+
+        client.ping()
+
+        images = client.images.list()
+
+        image_data = []
+
+        for image in images:
+
+            attrs = image.attrs
+
+            image_data.append({
+                "id": image.short_id,
+                "tags": image.tags,
+                "created": attrs.get("Created", ""),
+                "size": attrs.get("Size", 0)
+            })
+
+        return {
+            "status": "Success",
+            "total_images": len(image_data),
+            "images": image_data
+        }
+
+    except (DockerException, APIError) as error:
+
+        return {
+            "status": "Error",
+            "message": str(error),
+            "total_images": 0,
+            "images": []
+        }
+        # 7. Get Individual Docker Image Details
+
+def GetDockerImageDetails(image_id):
+
+    try:
+        client = docker.from_env(timeout=5)
+
+        image = client.images.get(image_id)
+
+        attrs = image.attrs
+
+        return {
+            "status": "Success",
+            "id": image.short_id,
+            "tags": image.tags,
+            "created": attrs.get("Created", ""),
+            "size": attrs.get("Size", 0),
+            "os": attrs.get("Os", ""),
+            "architecture": attrs.get("Architecture", ""),
+            "config": attrs.get("Config", {})
+        }
+
+    except NotFound:
+
+        return {
+            "status": "Error",
+            "message": "Docker image not found."
+        }
+
+    except (DockerException, APIError) as error:
+
+        return {
+            "status": "Error",
+            "message": str(error)
+        }

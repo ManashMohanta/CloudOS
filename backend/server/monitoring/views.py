@@ -24,7 +24,9 @@ from backend.agent.docker_manager import (
     GetDockerContainers,
     GetDockerContainerAction,
     GetDockerContainerDetails,
-    GetDockerContainerLogs
+    GetDockerContainerLogs,
+    GetDockerImages,
+    GetDockerImageDetails
 )
 
 
@@ -206,6 +208,30 @@ def DockerContainerDetails(request, container_id):
 def DockerContainerLogs(request, container_id):
 
     result = GetDockerContainerLogs(container_id)
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+# Docker Images List API
+@api_view(['GET'])
+@renderer_classes([JSONRenderer])
+def DockerImages(request):
+
+    result = GetDockerImages()
+
+    if result["status"] == "Success":
+        return Response(result, status=status.HTTP_200_OK)
+
+    return Response(result, status=status.HTTP_400_BAD_REQUEST)
+
+# Docker Image Details API
+@api_view(['GET'])
+@renderer_classes([JSONRenderer])
+def DockerImageDetails(request, image_id):
+
+    result = GetDockerImageDetails(image_id)
 
     if result["status"] == "Success":
         return Response(result, status=status.HTTP_200_OK)

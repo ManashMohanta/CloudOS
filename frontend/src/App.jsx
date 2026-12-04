@@ -49,6 +49,15 @@ function App() {
   const [dockerContainers, setDockerContainers] = useState([])
   const [containersLoading, setContainersLoading] = useState(false)
   const [containersError, setContainersError] = useState('')
+  // Docker Image Management States
+const [dockerImages, setDockerImages] = useState([])
+const [imagesLoading, setImagesLoading] = useState(false)
+const [imagesError, setImagesError] = useState('')
+
+const [selectedImage, setSelectedImage] = useState(null)
+const [imageDetails, setImageDetails] = useState(null)
+const [imageDetailsLoading, setImageDetailsLoading] = useState(false)
+const [imageDetailsError, setImageDetailsError] = useState('')
   const [containerActionLoading, setContainerActionLoading] = useState({})
   const [containerActionMessage, setContainerActionMessage] = useState('')
   // Docker Container Details & Logs States
@@ -158,6 +167,72 @@ const [containerLogsError, setContainerLogsError] = useState('')
     }
 
   }
+  // Fetch All Docker Images
+async function FetchDockerImages() {
+
+    setImagesLoading(true)
+    setImagesError('')
+
+    try {
+
+      const response = await fetch('/api/docker/images/')
+
+      if (!response.ok) {
+        throw new Error('Docker Images API request failed')
+      }
+
+      const data = await response.json()
+
+      setDockerImages(data.images || [])
+
+    } catch (err) {
+
+      console.error('Docker Images API error:', err)
+      setImagesError('Unable to fetch Docker images')
+
+    } finally {
+
+      setImagesLoading(false)
+
+    }
+
+}
+
+
+// Fetch Individual Docker Image Details
+async function FetchDockerImageDetails(imageId) {
+
+    setSelectedImage(imageId)
+    setImageDetails(null)
+    setImageDetailsError('')
+    setImageDetailsLoading(true)
+
+    try {
+
+      const response = await fetch(
+        `/api/docker/images/${encodeURIComponent(imageId)}/`
+      )
+
+      if (!response.ok) {
+        throw new Error('Docker Image Details API request failed')
+      }
+
+      const data = await response.json()
+
+      setImageDetails(data)
+
+    } catch (err) {
+
+      console.error('Docker Image Details API error:', err)
+      setImageDetailsError('Unable to fetch image details')
+
+    } finally {
+
+      setImageDetailsLoading(false)
+
+    }
+
+}
 
 
   // Fetch Docker Containers
@@ -438,6 +513,7 @@ async function HandleContainerAction(containerId, action) {
     if (activePage === 'Monitoring') {
       FetchDockerInfo()
       FetchDockerContainers()
+      FetchDockerImages()
     }
 
   }, [activePage])
@@ -1250,13 +1326,14 @@ async function HandleContainerAction(containerId, action) {
                   onClick={() => {
                     FetchDockerInfo()
                     FetchDockerContainers()
+                    FetchDockerImages()
                   }}
-                  disabled={dockerLoading || containersLoading}
+                  disabled={dockerLoading || containersLoading || imagesLoading}
                 >
                   <RefreshCw size={16} />
-                  {dockerLoading || containersLoading
-                    ? 'Refreshing...'
-                    : 'Refresh'}
+                  {dockerLoading || containersLoading || imagesLoading
+  ? 'Refreshing...'
+  : 'Refresh'}
                 </button>
 
               </div>
@@ -1519,6 +1596,240 @@ async function HandleContainerAction(containerId, action) {
                 )}
 
               </div>
+              {/* Docker Images Management */}
+
+<div className="section-heading">
+
+  <div>
+    <h2>Docker Images</h2>
+    <p>View all locally available Docker images.</p>
+  </div>
+
+  <button
+    className="refresh-button"
+    onClick={FetchDockerImages}
+    disabled={imagesLoading}
+  >
+    <RefreshCw size={16} />
+    {imagesLoading ? 'Refreshing...' : 'Refresh'}
+  </button>
+
+</div>
+
+
+{/* Image Error Message */}
+
+{imagesError && (
+  <div className="error-message">
+    {imagesError}
+  </div>
+)}
+
+
+{/* Docker Images Table */}
+
+<div className="containers-table-wrapper">
+
+  {imagesLoading ? (
+
+    <p>Loading Docker images...</p>
+
+  ) : dockerImages.length === 0 ? (
+
+    <p>No Docker images found.</p>
+
+  ) : (
+
+    <table className="containers-table">
+
+      <thead>
+        <tr>
+          <th>IMAGE ID</th>
+          <th>TAGS</th>
+          <th>SIZE</th>
+          <th>CREATED</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {dockerImages.map((image) => (
+
+          <tr key={image.id}>
+
+            <td>{image.id}</td>
+
+            <td>
+              {image.tags.length > 0
+                ? image.tags.join(', ')
+                : 'None'}
+            </td>
+
+            <td>
+              {(image.size / (1024 * 1024)).toFixed(2)} MB
+            </td>
+
+            <td>
+              {image.created
+                ? new Date(image.created).toLocaleString()
+                : 'Unknown'}
+            </td>
+
+            <td>
+
+              <button
+                className="container-action-button details"
+                onClick={() => FetchDockerImageDetails(image.id)}
+              >
+                Details
+              </button>
+
+            </td>
+
+          </tr>
+
+        ))}
+
+      </tbody>
+
+    </table>
+
+  )}
+
+</div>
+{/* Docker Image Details Viewer */}
+
+{selectedImage && (
+
+  <div className="container-viewer-overlay">
+
+    <div className="container-viewer-card">
+
+      {/* Modal Header */}
+
+      <div className="form-heading">
+
+        <div>
+          <h2>Docker Image Details</h2>
+          <p>Image ID: {selectedImage}</p>
+        </div>
+
+        <button
+          className="close-form-button"
+          onClick={() => {
+            setSelectedImage(null)
+            setImageDetails(null)
+            setImageDetailsError('')
+          }}
+        >
+          <X size={20} />
+        </button>
+
+      </div>
+
+
+      {/* Loading */}
+
+      {imageDetailsLoading && (
+        <p>Loading image details...</p>
+      )}
+
+
+      {/* Error */}
+
+      {imageDetailsError && (
+        <div className="error-message">
+          {imageDetailsError}
+        </div>
+      )}
+
+
+      {/* Image Information */}
+
+      {imageDetails && (
+
+        <>
+
+          <div className="details-grid">
+
+            <div>
+              <span>Image ID</span>
+              <strong>{imageDetails.id}</strong>
+            </div>
+
+            <div>
+              <span>Image Tags</span>
+              <strong>
+                {imageDetails.tags?.join(', ') || 'None'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Operating System</span>
+              <strong>{imageDetails.os || '--'}</strong>
+            </div>
+
+            <div>
+              <span>Architecture</span>
+              <strong>{imageDetails.architecture || '--'}</strong>
+            </div>
+
+            <div>
+              <span>Image Size</span>
+              <strong>
+                {imageDetails.size
+                  ? `${(imageDetails.size / (1024 * 1024)).toFixed(2)} MB`
+                  : '--'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Created</span>
+              <strong>
+                {imageDetails.created
+                  ? new Date(imageDetails.created).toLocaleString()
+                  : '--'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Working Directory</span>
+              <strong>
+                {imageDetails.config?.WorkingDir || '/'}
+              </strong>
+            </div>
+
+            <div>
+              <span>Default Command</span>
+              <strong>
+                {imageDetails.config?.Cmd?.join(' ') || '--'}
+              </strong>
+            </div>
+
+          </div>
+
+
+          {/* Environment Variables */}
+
+          <h3 className="image-config-heading">
+            Environment Variables
+          </h3>
+
+          <pre className="container-logs-output">
+            {imageDetails.config?.Env?.join('\n') ||
+              'No environment variables available.'}
+          </pre>
+
+        </>
+
+      )}
+
+    </div>
+
+  </div>
+
+)}
          {/* Container Details & Logs Viewer */}
 {selectedContainer && (
   <div className="container-viewer-overlay">
